@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>News for <%= originTitle %></title>
+</head>
+<body>
+    <h1>News from <%= originTitle %></h1>
+    <% for(var date in newsByDate) { %>
+        <h2><%= date %></h2>
+        <ul>
+            <% newsByDate[date].forEach(function(newsItem) { %>
+                <li>
+                    <a href="<%= newsItem.url %>"><%= newsItem.title %></a>
+                    <p><%= newsItem.summarizedByAI %></p>
+                </li>
+            <% }); %>
+        </ul>
+    <% } %>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>News Site</title>
+</head>
+<body>
+    <h1>Welcome to the News Site</h1>
+    <h2>Available Dates</h2>
+    <% for(let i=0; i < dates.length; i++) { %>
+        <a href="/news/date/<%= dates[i] %>"><%= dates[i] %></a><br>
+    <% } %>
+    <h2>News Sources</h2>
+    <% for(let i=0; i < sources.length; i++) { %>
+        <% const latestPublishedDate = new Date(sources[i].latestPublished); %>
+        <% const formattedLatestPublished = `${latestPublishedDate.getFullYear()}-${('0' + (latestPublishedDate.getMonth()+1)).slice(-2)}-${('0' + latestPublishedDate.getDate()).slice(-2)}`; %>
+        <a href="/news/source/<%= sources[i].id %>"><%= sources[i].title %></a> (latest: <%= formattedLatestPublished %>)<br>
+    <% } %>
+</body>
+</html>
