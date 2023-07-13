@@ -33,7 +33,7 @@ func init() {
 
 func checkAndSetVariables() error {
 
-	feedlyToken = os.Getenv("FEEDLY_TOKEN")
+	feedlyToken = os.Getenv("FEEDLY_REFRESH_TOKEN")
 
 	// Get parameter related to DB
 	dbConfig = feedly.DBConfig{
@@ -44,7 +44,7 @@ func checkAndSetVariables() error {
 
 	// Check each parameter
 	if feedlyToken == "" {
-		return fmt.Errorf("FEEDLY_TOKEN is not set")
+		return fmt.Errorf("FEEDLY_REFRESH_TOKEN is not set")
 	}
 	if dbConfig.Host == "" {
 		return fmt.Errorf("DB_HOST is not set")

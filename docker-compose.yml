@@ -1,0 +1,38 @@
+services:
+  db:
+    image: mysql:5.7
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: P@ssw0rd1!
+      MYSQL_USER: user1
+      MYSQL_PASSWORD: P@ssw0rd1!
+    ports:
+      - "3306:3306"
+    #command: --default-authentication-plugin=mysql_native_password
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    restart: always
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      PMA_USER: root
+      PMA_PASSWORD: P@ssw0rd1!
+    ports:
+      - "8088:80"
+  init-db:
+    image: mysql:5.7
+    command: "/init-db.sh"
+    volumes:
+      - ./init-db.sh:/init-db.sh
+      - ./db.sql:/db.sql
+    environment:
+      MYSQL_ROOT_PASSWORD: P@ssw0rd1!
+    depends_on:
+      db:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "ls", "/done"]
+      interval: 5s
+      timeout: 30s
+      retries: 5
+      #start_period: 10s

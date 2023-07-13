@@ -1,0 +1,14 @@
+FROM node:lts-alpine
+
+# install Git & Bash
+RUN apk update && apk add git && apk add bash && apk add dumb-init
+
+WORKDIR /app
+COPY web .
+
+# yarn install
+RUN npm install
+
+EXPOSE 3000
+
+CMD ["dumb-init", "yarn","start"]

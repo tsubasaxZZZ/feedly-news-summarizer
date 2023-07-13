@@ -4,9 +4,11 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"net/url"
+	"os"
 	"time"
 )
 
@@ -54,63 +56,69 @@ type Stream struct {
 	Continuation string `json:"continuation"`
 	Count        int
 	Header       []byte
-	FeedlyToken  string
 	MaxItems     int
 	NewerThan    int64
 }
 
+// Auth is the struct for Feedly auth
+// e.g.
+//
+//	{
+//		"id": "c805fcbf-3acf-4302-a97e-d82f9d7c897f",
+//		"access_token": "AQAAEg_icFaeyekDi7gKtCL9O1jh...",
+//		"expires_in": 3920,
+//		"token_type": "Bearer",
+//		"plan": "standard"
+//	}
+type Auth struct {
+	Id          string `json:"id"`
+	AccessToken string `json:"access_token"`
+	ExpiresIn   int    `json:"expires_in"`
+	TokenType   string `json:"token_type"`
+	Plan        string `json:"plan"`
+}
+
+type FeedlyAPI struct {
+	AccessToken  string
+	RefreshToken string
+	Url          string
+	http.Client
+}
+
 const (
-	feedlyStreamAPIBaseURL = "https://cloud.feedly.com/v3/streams/contents"
+	feedlyStreamAPIBaseURL    = "https://cloud.feedly.com/v3/streams/contents"
+	feedlyAuthTokenAPIBaseURL = "https://cloud.feedly.com/v3/auth/token"
 )
+
+var auth *Auth = &Auth{}
 
 func NewStream(streamId string, feedlyToken string, maxItems int, newerThan int64) *Stream {
 	return &Stream{
-		Id:          streamId,
-		FeedlyToken: feedlyToken,
-		MaxItems:    maxItems,
-		NewerThan:   newerThan,
+		Id:        streamId,
+		MaxItems:  maxItems,
+		NewerThan: newerThan,
 	}
-}
-
-func (stream Stream) buildUrl(continuation string) (string, error) {
-	if stream.Id == "" {
-		return "", fmt.Errorf("stream ID cannot be empty")
-	}
-	baseUrl, err := url.Parse(feedlyStreamAPIBaseURL)
-	if err != nil {
-		return "", err
-	}
-	params := url.Values{}
-	params.Add("streamId", stream.Id)
-	params.Add("count", fmt.Sprintf("%d", stream.MaxItems))
-	params.Add("newerThan", fmt.Sprintf("%d", stream.NewerThan))
-	if continuation != "" {
-		params.Add("continuation", continuation)
-	}
-	baseUrl.RawQuery = params.Encode()
-	return baseUrl.String(), nil
 }
 
 // GetFeedAndDecodeJson gets a feed from Feedly and decodes it to a Stream struct
 func (stream *Stream) GetFeedAndDecodeJson(continuation string) error {
 
-	url, err := stream.buildUrl(continuation)
-	if err != nil {
-		return err
+	if stream.Id == "" {
+		return fmt.Errorf("stream ID cannot be empty")
 	}
-	log.Println("Getting feed from: ", url)
-	// return nil
+	auth.getFeedlyToken()
 
-	req, err := http.NewRequest(
-		http.MethodGet, url, nil)
-	if err != nil {
-		return err
+	params := map[string]string{
+		"streamId":  stream.Id,
+		"count":     fmt.Sprintf("%d", stream.MaxItems),
+		"newerThan": fmt.Sprintf("%d", stream.NewerThan),
 	}
-	req.Header.Add(
-		"Authorization",
-		fmt.Sprintf("Bearer %s", stream.FeedlyToken))
+	if continuation != "" {
+		params["continuation"] = continuation
+	}
 
-	res, err := (&http.Client{}).Do(req)
+	client := &RealHTTPClient{Client: &http.Client{}}
+	res, err := SendAPIRequest(client, "GET", feedlyStreamAPIBaseURL, params, auth.AccessToken, nil)
 
 	// Print response header
 	log.Printf("Response header: %s", res.Header)
@@ -125,7 +133,7 @@ func (stream *Stream) GetFeedAndDecodeJson(continuation string) error {
 	}
 	// If continuation is not empty, call GetFeedAndDecodeJson again.
 	if stream.Continuation != "" {
-		s := NewStream(stream.Id, stream.FeedlyToken, stream.MaxItems, stream.NewerThan)
+		s := NewStream(stream.Id, auth.AccessToken, stream.MaxItems, stream.NewerThan)
 		err := s.GetFeedAndDecodeJson(stream.Continuation)
 		if err != nil {
 			log.Fatal(err)
@@ -235,4 +243,86 @@ func (stream *Stream) SaveFeedToDB(dbConfig DBConfig) error {
 	}
 
 	return nil
+}
+
+// CheckFeedlyToken checks if the token is valid
+func (auth *Auth) getFeedlyToken() error {
+	// Access /v3/profile
+
+	log.Println("Get access token")
+
+	if auth.AccessToken != "" {
+		log.Printf("Reuse access token")
+		return nil
+	}
+
+	// Get access token by using refresh token
+	client := &RealHTTPClient{Client: &http.Client{}}
+	params := map[string]string{
+		"refresh_token": os.Getenv("FEEDLY_REFRESH_TOKEN"),
+		"client_id":     "feedlydev",
+		"client_secret": "feedlydev",
+		"grant_type":    "refresh_token",
+	}
+	res, err := SendAPIRequest(client, "POST", feedlyAuthTokenAPIBaseURL, params, "", nil)
+
+	log.Printf("Response header: %s", res.Header)
+
+	if res.StatusCode != 200 || err != nil {
+		return fmt.Errorf("response status: %s, %s", res.Status, err)
+	}
+
+	if err := json.NewDecoder(res.Body).Decode(auth); err != nil {
+		log.Printf("%#v", res.Body)
+		return err
+	}
+
+	return nil
+}
+
+// HTTPClient is an interface that defines the methods we need from the http.Client
+type HTTPClient interface {
+	Do(req *http.Request) (*http.Response, error)
+}
+
+// RealHTTPClient is a struct that wraps the http.Client
+type RealHTTPClient struct {
+	Client *http.Client
+}
+
+func (c *RealHTTPClient) Do(req *http.Request) (*http.Response, error) {
+	return c.Client.Do(req)
+}
+
+func SendAPIRequest(client HTTPClient, method string, urlStr string, params map[string]string, accessToken string, body io.Reader) (*http.Response, error) {
+	u, err := url.Parse(urlStr)
+	if err != nil {
+		return nil, err
+	}
+
+	q := u.Query()
+	for k, v := range params {
+		q.Add(k, v)
+	}
+	u.RawQuery = q.Encode()
+	urlStr = u.String()
+
+	log.Printf("Sending request to %s", urlStr)
+
+	req, err := http.NewRequest(method, urlStr, body)
+	if err != nil {
+		return nil, err
+	}
+
+	if accessToken != "" {
+		req.Header.Set("Authorization", "Bearer "+accessToken)
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+
+	return resp, nil
 }

@@ -17,7 +17,13 @@ const pool = mysql.createPool({
     database: process.env.DB_NAME,
 });
 
-// Home route to render the home page
+// Logging middleware
+app.use((req, res, next) => {
+    // Output timestamp, HTTP method and URL, user agent
+    console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${req.socket.remoteAddress} ${req.get('User-Agent')}`);
+    next();
+});
+
 // Home route to render the home page
 app.get('/', async (req, res) => {
     const [results, fields] = await pool.query('SELECT DISTINCT DATE(published) as published_date FROM item ORDER BY published_date DESC');

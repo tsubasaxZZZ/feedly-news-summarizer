@@ -2,53 +2,75 @@ package feedly
 
 import (
 	"fmt"
+	"log"
 	"testing"
+	"time"
 )
 
-func TestBuildUrl(t *testing.T) {
+func TestGetFeedlyToken(t *testing.T) {
+	// Set up test environment
+	// os.Setenv("FEEDLY_REFRESH_TOKEN", "")
+	// defer os.Unsetenv("FEEDLY_REFRESH_TOKEN")
+
+	// Create a new Auth object
+	auth := &Auth{}
+
+	// Call GetFeedlyToken to retrieve the access token
+	err := auth.getFeedlyToken()
+	if err != nil {
+		t.Errorf("GetFeedlyToken returned an error: %v", err)
+	}
+
+	// Verify that the access token is not empty
+	if auth.AccessToken == "" {
+		t.Errorf("GetFeedlyToken returned an empty access token")
+	}
+
+	log.Println(auth.AccessToken)
+}
+
+func TestGetFeedAndDecodeJson(t *testing.T) {
+	// Set up test environment
+	// Set newerThan1dayago to 1 day ago with Unix milliseconds
+	newerThan1dayago := time.Now().AddDate(0, 0, -1).UnixMilli()
+	newerThan2daysago := time.Now().AddDate(0, 0, -2).UnixMilli()
+
 	tests := []struct {
-		stream      Stream
-		expectedUrl string
-		expectedErr error
+		stream        Stream
+		expectedError error
 	}{
 		{
 			stream: Stream{
 				Id:        "user/74e9020a-023e-4f96-a2e8-be593877dd48/category/TechNetブログ",
-				MaxItems:  10,
-				NewerThan: 1640995200000,
+				MaxItems:  250,
+				NewerThan: newerThan1dayago,
 			},
-			expectedUrl: "https://cloud.feedly.com/v3/streams/contents?count=10&newerThan=1640995200000&streamId=user%2F74e9020a-023e-4f96-a2e8-be593877dd48%2Fcategory%2FTechNet%E3%83%96%E3%83%AD%E3%82%B0",
-			expectedErr: nil,
 		},
 		{
 			stream: Stream{
 				Id:           "",
 				MaxItems:     10,
-				NewerThan:    1640995200000,
-				Continuation: "abc123",
+				NewerThan:    newerThan1dayago,
+				Continuation: "",
 			},
-			expectedUrl: "",
-			expectedErr: fmt.Errorf("stream ID cannot be empty"),
+			expectedError: fmt.Errorf("stream ID cannot be empty"),
 		},
 		{
 			stream: Stream{
 				Id:           "user/74e9020a-023e-4f96-a2e8-be593877dd48/category/TechNetブログ",
-				MaxItems:     10,
-				NewerThan:    1640995200000,
-				Continuation: "abc123",
+				MaxItems:     50,
+				NewerThan:    newerThan2daysago,
+				Continuation: "",
 			},
-			expectedUrl: "https://cloud.feedly.com/v3/streams/contents?continuation=abc123&count=10&newerThan=1640995200000&streamId=user%2F74e9020a-023e-4f96-a2e8-be593877dd48%2Fcategory%2FTechNet%E3%83%96%E3%83%AD%E3%82%B0",
-			expectedErr: nil,
 		},
 	}
 
 	for _, test := range tests {
-		url, err := test.stream.buildUrl(test.stream.Continuation)
-		if err != nil && err.Error() != test.expectedErr.Error() {
-			t.Errorf("buildUrl returned an unexpected error: expected %v, got %v", test.expectedErr, err)
-		}
-		if url != test.expectedUrl {
-			t.Errorf("buildUrl returned an incorrect URL: expected %s, got %s", test.expectedUrl, url)
+		err := test.stream.GetFeedAndDecodeJson("")
+		if test.expectedError != nil && err == nil {
+			t.Errorf("GetFeedAndDecodeJson did not return an error")
+		} else if err != nil && err.Error() != test.expectedError.Error() {
+			t.Errorf("GetFeedAndDecodeJson returned an unexpected error: expected %v, got %v", test.expectedError, err)
 		}
 	}
 }

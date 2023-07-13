@@ -49,7 +49,7 @@ func main() {
 	}
 	log.Printf("Count items: %d\n", len(items))
 
-	config := openai.DefaultAzureConfig("97603c55e83443619fe9caa59a6c35b0", "https://tsunomuropenai.openai.azure.com")
+	config := openai.DefaultAzureConfig(os.Getenv("AOAI_KEY"), os.Getenv("AOAI_ENDPOINT"))
 	config.AzureModelMapperFunc = func(model string) string {
 		modelmapper := map[string]string{
 			"gpt-3.5-turbo": "tsunomurchatgpt",
@@ -125,15 +125,15 @@ func summarizeContentByOpenAI(item *feedly.Item, client openai.Client) error {
 				{
 					Role: openai.ChatMessageRoleSystem,
 					Content: `
-					Summarise the following in Japanese. Please clarify who the benefits are to, what the product is and what it can do.
-					記事の概要（ending a sentence with a noun or noun phrase)、対象としている読者(target audience)、を200文字以内で説明してください。Don't use "この記事では" on the first line.
-					Please translate into Japanese.
+					Please provide as Japanese. Provide one or two sentence summary of the following text, emphasizing the most impactful new feature if this text including new feature release. Keep the summary extremely brief, ideally within 200 characters. Please translate into Japanese. \n
+					Example: \n
+						"Azure Monitor LogsのテーブルレベルRBACが改善され、特定のテーブルへの権限割り当てが可能になった。以前よりも柔軟に権限を管理でき、より正確なアクセス制御が可能となった。\n"
 					Output:
 					`,
 				},
 				{
 					Role:    openai.ChatMessageRoleUser,
-					Content: fmt.Sprintf(`タイトル: %s\n記事内容:\n%s`, item.Title, sanitizedContent),
+					Content: fmt.Sprintf(`title: %s\ncontents:\n%s\nOutput:`, item.Title, sanitizedContent),
 				},
 			},
 		},
