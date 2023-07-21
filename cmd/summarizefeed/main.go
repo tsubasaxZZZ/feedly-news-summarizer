@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"log"
@@ -13,6 +14,7 @@ import (
 	"sync"
 
 	openai "github.com/sashabaranov/go-openai"
+	"github.com/sashabaranov/go-openai/jsonschema"
 	"golang.org/x/net/html"
 )
 
@@ -50,9 +52,11 @@ func main() {
 	log.Printf("Count items: %d\n", len(items))
 
 	config := openai.DefaultAzureConfig(os.Getenv("AOAI_KEY"), os.Getenv("AOAI_ENDPOINT"))
+	config.APIVersion = "2023-07-01-preview"
 	config.AzureModelMapperFunc = func(model string) string {
 		modelmapper := map[string]string{
-			"gpt-3.5-turbo": "tsunomurchatgpt",
+			// "gpt-3.5-turbo-0613": "tsunomurchatgpt",
+			"gpt-3.5-turbo-16k-0613": "tsunomur-gpt-35-turb-16k",
 		}
 		if val, ok := modelmapper[model]; ok {
 			return val
@@ -72,18 +76,24 @@ func main() {
 		item := item
 		i := i
 		go func() {
+			var status string
 			limit <- struct{}{}
 			defer wg.Done()
 			log.Printf("Start summarizing: %s, count: %d\n", item.Title, i+1)
-			summarizeContentByOpenAI(&item, *client)
+			err := summarizeContentByOpenAI(&item, *client)
+			if err != nil {
+				log.Println(err)
+				status = err.Error()
+			}
 			// Save summarized content to DB
 			if !onlyDumpResult {
 				// Start transaction
 				tx, err := dbConfig.Db.Begin()
 				if err != nil {
 					log.Println(err)
+					status = err.Error()
 				}
-				err = dbConfig.UpdateItemSummary(item)
+				err = dbConfig.UpdateItemSummary(item, status)
 				if err != nil {
 					tx.Rollback()
 					log.Println(err)
@@ -120,12 +130,12 @@ func summarizeContentByOpenAI(item *feedly.Item, client openai.Client) error {
 	resp, err := client.CreateChatCompletion(
 		context.Background(),
 		openai.ChatCompletionRequest{
-			Model: openai.GPT3Dot5Turbo,
+			Model: openai.GPT3Dot5Turbo16K0613,
 			Messages: []openai.ChatCompletionMessage{
 				{
 					Role: openai.ChatMessageRoleSystem,
 					Content: `
-					Please provide as Japanese. Provide one or two sentence summary of the following text, emphasizing the most impactful new feature if this text including new feature release. Keep the summary extremely brief, ideally within 200 characters. Please translate into Japanese. \n
+					Please provide as Japanese, don't use English. Provide one or two sentence summary of the following text, emphasizing the most impactful new feature and main service, product if this text including new feature release. Keep the summary extremely brief, ideally within 200 characters. Please translate into Japanese. \n
 					Example: \n
 						"Azure Monitor LogsのテーブルレベルRBACが改善され、特定のテーブルへの権限割り当てが可能になった。以前よりも柔軟に権限を管理でき、より正確なアクセス制御が可能となった。\n"
 					Output:
@@ -136,15 +146,45 @@ func summarizeContentByOpenAI(item *feedly.Item, client openai.Client) error {
 					Content: fmt.Sprintf(`title: %s\ncontents:\n%s\nOutput:`, item.Title, sanitizedContent),
 				},
 			},
+			Functions: []openai.FunctionDefinition{{
+				Name: "summarize",
+				Parameters: &jsonschema.Definition{
+					Type: jsonschema.Object,
+					Properties: map[string]jsonschema.Definition{
+						"description": {
+							Type:        jsonschema.String,
+							Description: "summary of contents",
+						},
+						"product": {
+							Type:        jsonschema.Array,
+							Description: "list of service names",
+							Items: &jsonschema.Definition{
+								Type: jsonschema.String,
+							},
+						},
+					},
+					Required: []string{"description", "product"},
+				},
+			}},
 		},
 	)
 	if err != nil {
-		log.Printf("ChatCompletion error: %v\n", err)
 		return err
 	}
-	log.Printf("Item ID: %s, Item URL: %s, ChatCompletion response: %+v\n", item.Id, item.Url, resp.Choices[0].Message.Content)
-	if resp.Choices[0].Message.Content != "" {
-		item.SummarizedByAI = sql.NullString{String: resp.Choices[0].Message.Content, Valid: true}
+	type SummarizedArgs struct {
+		Description string   `json:"description"`
+		Product     []string `json:"product"`
+	}
+	var summarizedArgs SummarizedArgs
+	err = json.Unmarshal([]byte(resp.Choices[0].Message.FunctionCall.Arguments), &summarizedArgs)
+	if err != nil {
+		return err
+	}
+
+	log.Printf("Item ID: %s, Item URL: %s, ChatCompletion response: %+v, %+v\n", item.Id, item.Url, summarizedArgs.Description, summarizedArgs.Product)
+	if summarizedArgs.Description != "" {
+		item.SummarizedByAI = sql.NullString{String: summarizedArgs.Description, Valid: true}
+		item.Products = summarizedArgs.Product
 	} else {
 		item.SummarizedByAI = sql.NullString{Valid: false}
 	}

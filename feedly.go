@@ -46,6 +46,7 @@ type Item struct {
 	Crawled           int64       `json:"crawled"`
 	ContentForSummary string
 	Url               string
+	Products          []string
 	SummarizedByAI    sql.NullString
 }
 

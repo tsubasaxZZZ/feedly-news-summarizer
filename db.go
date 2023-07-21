@@ -2,6 +2,7 @@ package feedly
 
 import (
 	"database/sql"
+	"encoding/json"
 	"log"
 	"time"
 
@@ -72,7 +73,7 @@ func (dbConfig *DBConfig) ConnectDB() error {
 // GetEmptiedSummaryItems gets all items with emptied summary of content
 func (dbConfig DBConfig) GetEmptiedSummaryItems() ([]Item, error) {
 	var items []Item
-	rows, err := dbConfig.Db.Query("SELECT id, title, author, published, content, origin_id, url, summarizedByAI FROM item WHERE summarizedByAI is null")
+	rows, err := dbConfig.Db.Query("SELECT id, title, author, published, content, origin_id, url, summarizedByAI FROM item WHERE summarizedByAI is null AND (status IS NULL OR status NOT LIKE '%error, status code:%')")
 	if err != nil {
 		log.Printf("error getting all items with emptied summary of content: %v", err)
 		return items, err
@@ -112,9 +113,16 @@ func (dbConfig DBConfig) CloseDB() error {
 }
 
 // UpdateItemSummary updates item summarizedByAI
-func (dbConfig DBConfig) UpdateItemSummary(item Item) error {
+func (dbConfig DBConfig) UpdateItemSummary(item Item, status string) error {
 	log.Printf("Updating item summary: %s\n", item.Id)
-	_, err := dbConfig.Db.Exec("UPDATE item SET summarizedByAI = ? WHERE id = ?", item.SummarizedByAI, item.Id)
+	products, err := json.Marshal(item.Products)
+	// If error, set products to nil as SQL NULL
+	if err != nil {
+		log.Printf("error marshaling products: %v", err)
+		products = nil
+	}
+
+	_, err = dbConfig.Db.Exec("UPDATE item SET summarizedByAI = ?, products = ?, status = ? WHERE id = ?", item.SummarizedByAI, products, status, item.Id)
 	if err != nil {
 		log.Printf("error updating item summary: %v", err)
 		return err
