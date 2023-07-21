@@ -13,7 +13,7 @@
         <ul>
             <% newsByOrigin[originTitle].forEach(function(newsItem) { %>
                 <li>
-                    <a href="<%= newsItem.url %>"><%= newsItem.title %></a>
+                    <a href="<%= newsItem.url %>"><%= newsItem.title %></a><font color="red">[<%= newsItem.products %>]</font>
                     <p><%= newsItem.summarizedByAI %></p>
                 </li>
             <% }); %>

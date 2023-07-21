@@ -114,6 +114,8 @@ func main() {
 func summarizeContentByOpenAI(item *feedly.Item, client openai.Client) error {
 	// Request OpenAI API
 	htmlStr, _ := html.Parse(strings.NewReader(item.Summary.Content))
+
+	// Delete html tags
 	var f func(*html.Node)
 	var buf bytes.Buffer
 	f = func(n *html.Node) {
@@ -171,17 +173,24 @@ func summarizeContentByOpenAI(item *feedly.Item, client openai.Client) error {
 	if err != nil {
 		return err
 	}
+
 	type SummarizedArgs struct {
 		Description string   `json:"description"`
 		Product     []string `json:"product"`
 	}
 	var summarizedArgs SummarizedArgs
-	err = json.Unmarshal([]byte(resp.Choices[0].Message.FunctionCall.Arguments), &summarizedArgs)
-	if err != nil {
-		return err
+
+	if resp.Choices[0].FinishReason != "function_call" {
+		summarizedArgs.Description = resp.Choices[0].Message.Content
+		log.Printf("FinishReason: %s, Content: %s\n", resp.Choices[0].FinishReason, resp.Choices[0].Message.Content)
+	} else {
+		err = json.Unmarshal([]byte(resp.Choices[0].Message.FunctionCall.Arguments), &summarizedArgs)
+		if err != nil {
+			return err
+		}
+		log.Printf("Item ID: %s, Item URL: %s, ChatCompletion response: %+v, %+v\n", item.Id, item.Url, summarizedArgs.Description, summarizedArgs.Product)
 	}
 
-	log.Printf("Item ID: %s, Item URL: %s, ChatCompletion response: %+v, %+v\n", item.Id, item.Url, summarizedArgs.Description, summarizedArgs.Product)
 	if summarizedArgs.Description != "" {
 		item.SummarizedByAI = sql.NullString{String: summarizedArgs.Description, Valid: true}
 		item.Products = summarizedArgs.Product
