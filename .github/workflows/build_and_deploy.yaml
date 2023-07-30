@@ -7,9 +7,37 @@ on:
   push:
     branches: 
       [ main ]
+    paths:
+      - 'web/**'
+      - 'cmd/getfeed/**'
+      - 'cmd/summarizefeed/**'
+  pull_request:
+    branches: 
+      [ main ]
+    paths:
+      - 'web/**'
+      - 'cmd/getfeed/**'
+      - 'cmd/summarizefeed/**'
+  
 
   # Allow mannually trigger 
   workflow_dispatch:      
+    inputs:
+      web:
+        type: boolean
+        required: true
+        default: true
+        description: Build and deploy web app
+      getfeed:
+        type: boolean
+        required: true
+        default: false
+        description: Build and deploy getfeed app
+      summarizefeed:
+        type: boolean
+        required: true
+        default: false
+        description: Build and deploy summarizefeed app
 
 permissions:
   id-token: write
@@ -57,7 +85,7 @@ jobs:
                 - 'cmd/summarizefeed/**'
 
         - name: Build and push web image
-          if: steps.filter.outputs.web == 'true'
+          if: steps.filter.outputs.web == 'true' || github.event.inputs.web == 'true'
           uses: docker/build-push-action@v2
           with:
             push: true
