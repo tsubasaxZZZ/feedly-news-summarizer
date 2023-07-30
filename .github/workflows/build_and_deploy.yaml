@@ -54,7 +54,7 @@ jobs:
               getfeed:
                 - 'cmd/getfeed/**'
               summarizefeed:
-                - 'cmd/summarizefeed/**
+                - 'cmd/summarizefeed/**'
 
         - name: Build and push web image
           if: steps.filter.outputs.web == 'true'
