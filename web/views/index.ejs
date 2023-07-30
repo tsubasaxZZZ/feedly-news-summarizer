@@ -1,20 +1,157 @@
 <!DOCTYPE html>
-<html>
+<html lang="ja">
+
 <head>
-    <title>News Site</title>
-    <link rel="stylesheet" href="/css/style.css"></link>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>News Feed</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background-color: #f4f4f4;
+      color: #333;
+      padding: 10px;
+    }
+
+    .search-container {
+      margin-bottom: 20px;
+    }
+
+    #news-feed .day-group {
+      margin-bottom: 30px;
+      background-color: white;
+      border-radius: 5px;
+      padding: 20px;
+      box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    #news-feed .day-group .day {
+      font-size: 24px;
+      font-weight: bold;
+      color: #666;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+    }
+
+    #news-feed .day-group .news-group .author {
+      font-size: 20px;
+      margin: 10px 0;
+      color: #333;
+    }
+
+    #news-feed .day-group .news-group .news-item {
+      background-color: #f9f9f9;
+      /* Default background color */
+      padding: 10px;
+      margin-bottom: 5px;
+    }
+
+    #news-feed .day-group .news-group .news-item .title {
+      font-size: 18px;
+      margin-bottom: 5px;
+      color: black;
+    }
+
+    #news-feed .day-group .news-group .news-item .title .product-name {
+      color: #999;
+      font-size: 0.8em;
+    }
+
+    #news-feed .day-group .news-group .news-item .summary {
+      color: black;
+    }
+
+    .pagination-container {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 20px;
+    }
+
+    a {
+      color: #666;
+      /* Unvisited link */
+      text-decoration: none;
+      /* No underline */
+    }
+
+    a:visited {
+      color: #555;
+      /* Visited link */
+    }
+
+    a:hover {
+      color: #444;
+      /* Mouse over link */
+    }
+
+    a:active {
+      color: #333;
+      /* Selected link */
+    }
+
+    .link-icon {
+      font-size: 0.8em;
+    }
+
+    .summary {
+      /* background-color: #eee; */
+      padding: 0px;
+      margin-top: 0px;
+      margin-bottom: 0px;
+    }
+
+    #news-feed .day-group .news-group .news-item[data-kind="Tutorial"] {
+      background-color: #d9f9f9;
+    }
+
+    #news-feed .day-group .news-group .news-item[data-kind="Announcement"] {
+      background-color: #f9f9d9;
+    }
+
+    #news-feed .day-group .news-group .news-item[data-kind="Tech"] {
+      background-color: #f9d9d9;
+    }
+  </style>
 </head>
+
 <body>
-    <h1>Welcome to the News Site</h1>
-    <h2>Available Dates</h2>
-    <% for(let i=0; i < dates.length; i++) { %>
-        <a href="/news/date/<%= dates[i] %>"><%= dates[i] %></a><br>
-    <% } %>
-    <h2>News Sources</h2>
-    <% for(let i=0; i < sources.length; i++) { %>
-        <% const latestPublishedDate = new Date(sources[i].latestPublished); %>
-        <% const formattedLatestPublished = `${latestPublishedDate.getFullYear()}-${('0' + (latestPublishedDate.getMonth()+1)).slice(-2)}-${('0' + latestPublishedDate.getDate()).slice(-2)}`; %>
-        <a href="/news/source/<%= sources[i].id %>"><%= sources[i].title %></a> (latest: <%= formattedLatestPublished %>)<br>
-    <% } %>
+  <div class="search-container">
+    <input type="text" id="search-box" placeholder="Search...">
+  </div>
+  <div id="news-feed">
+    <% Object.entries(newsItemsGroupedByDate).forEach(([date, itemsByOriginTitle])=> { %>
+      <div class="day-group">
+        <div class="day">
+          <%= date %>
+        </div>
+        <% Object.entries(itemsByOriginTitle).forEach(([origin_title, items])=> { %>
+          <div class="news-group">
+            <div class="author">
+              <%= origin_title %> <a href="/source/<%= items[0].origin_id %>" class="link-icon">↗</a>
+            </div>
+            <% items.forEach(item=> { %>
+              <div class="news-item" data-kind="<%= item.kind %>">
+                <div class="title"><a href="<%= item.url %>" target="_blank">
+                    <%= item.title %>
+                  </a><span class="product-name">[<%= item.products %>] </span></div>
+                <div class="summary">
+                  <%= item.summarizedByAI %>
+                </div>
+              </div>
+              <% }); %>
+          </div>
+          <% }); %>
+      </div>
+      <% }); %>
+  </div>
+  <div class="pagination-container">
+    <button id="prev-page">Previous</button>
+    <button id="next-page">Next</button>
+  </div>
 </body>
+
 </html>

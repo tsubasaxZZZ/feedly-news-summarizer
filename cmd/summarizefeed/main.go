@@ -6,7 +6,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"flag"
-	"fmt"
 	"log"
 	"os"
 	"strings"
@@ -138,36 +137,53 @@ func summarizeContentByOpenAI(item *feedly.Item, client openai.Client) error {
 					Role: openai.ChatMessageRoleSystem,
 					Content: `
 					Please provide as Japanese, don't use English. Provide one or two sentence summary of the following text, emphasizing the most impactful new feature and main service, product if this text including new feature release. Keep the summary extremely brief, ideally within 200 characters. Please translate into Japanese. \n
-					Example: \n
-						"Azure Monitor LogsのテーブルレベルRBACが改善され、特定のテーブルへの権限割り当てが可能になった。以前よりも柔軟に権限を管理でき、より正確なアクセス制御が可能となった。\n"
+					Example:
+						"Azure Monitor LogsのテーブルレベルRBACが改善され、特定のテーブルへの権限割り当てが可能になった。以前よりも柔軟に権限を管理でき、より正確なアクセス制御が可能となった。"
 					Output:
 					`,
 				},
 				{
 					Role:    openai.ChatMessageRoleUser,
-					Content: fmt.Sprintf(`title: %s\ncontents:\n%s\nOutput:`, item.Title, sanitizedContent),
+					Content: sanitizedContent,
 				},
 			},
 			Functions: []openai.FunctionDefinition{{
-				Name: "summarize",
+				Name:        "show_summary",
+				Description: "記事のサマリーを200文字程度、2文程度で表示します。製品の種類、読むのにかかるの時間、想定する読者を表示します。",
 				Parameters: &jsonschema.Definition{
 					Type: jsonschema.Object,
 					Properties: map[string]jsonschema.Definition{
 						"description": {
 							Type:        jsonschema.String,
-							Description: "summary of contents",
+							Description: "記事のサマリーを200文字程度、2文程度。Length must not exceed 200 characters. Plese example: Azure Monitor LogsのテーブルレベルRBACが改善され、特定のテーブルへの権限割り当てが可能になった。以前よりも柔軟に権限を管理でき、より正確なアクセス制御が可能となった。",
 						},
 						"product": {
 							Type:        jsonschema.Array,
-							Description: "list of service names",
+							Description: "製品やサービス名。example: Azure Monitor",
 							Items: &jsonschema.Definition{
 								Type: jsonschema.String,
 							},
 						},
+						"time": {
+							Type:        jsonschema.Number,
+							Description: "Time required to complete the reading. example: 5 min",
+						},
+						"reader": {
+							Type:        jsonschema.Array,
+							Description: "Expected reader。example: Infra, Developer, Data Scientist, Azure Administrator",
+							Items: &jsonschema.Definition{
+								Type: jsonschema.String,
+							},
+						},
+						"kind": {
+							Type:        jsonschema.String,
+							Description: "Don't use Japanese. Kind of the article from example list. Use only from example. Don't use another one. Use English. Never use Japanese. example: Tech, Poem, Tutorial, Announcement",
+						},
 					},
-					Required: []string{"description", "product"},
+					Required: []string{"description", "product", "time", "reader", "kind"},
 				},
 			}},
+			FunctionCall: map[string]string{"name": "show_summary"},
 		},
 	)
 	if err != nil {
@@ -175,25 +191,27 @@ func summarizeContentByOpenAI(item *feedly.Item, client openai.Client) error {
 	}
 
 	type SummarizedArgs struct {
-		Description string   `json:"description"`
-		Product     []string `json:"product"`
+		Description   string   `json:"description"`
+		Products      []string `json:"product"`
+		TimeToReadMin int      `json:"time"`
+		Kind          string   `json:"kind"`
+		Readers       []string `json:"reader"`
 	}
 	var summarizedArgs SummarizedArgs
 
-	if resp.Choices[0].FinishReason != "function_call" {
-		summarizedArgs.Description = resp.Choices[0].Message.Content
-		log.Printf("FinishReason: %s, Content: %s\n", resp.Choices[0].FinishReason, resp.Choices[0].Message.Content)
-	} else {
-		err = json.Unmarshal([]byte(resp.Choices[0].Message.FunctionCall.Arguments), &summarizedArgs)
-		if err != nil {
-			return err
-		}
-		log.Printf("Item ID: %s, Item URL: %s, ChatCompletion response: %+v, %+v\n", item.Id, item.Url, summarizedArgs.Description, summarizedArgs.Product)
+	log.Println("FinishReason: ", resp.Choices[0].FinishReason)
+	err = json.Unmarshal([]byte(resp.Choices[0].Message.FunctionCall.Arguments), &summarizedArgs)
+	if err != nil {
+		return err
 	}
+	log.Printf("Item ID: %s, Item URL: %s, ChatCompletion response: %+v, %+v, %+v\n", item.Id, item.Url, summarizedArgs.Description, summarizedArgs.Products, summarizedArgs.Kind)
 
 	if summarizedArgs.Description != "" {
 		item.SummarizedByAI = sql.NullString{String: summarizedArgs.Description, Valid: true}
-		item.Products = summarizedArgs.Product
+		item.Products = summarizedArgs.Products
+		item.TimeToReadMin = summarizedArgs.TimeToReadMin
+		item.Kind = summarizedArgs.Kind
+		item.Readers = summarizedArgs.Readers
 	} else {
 		item.SummarizedByAI = sql.NullString{Valid: false}
 	}

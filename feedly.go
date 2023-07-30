@@ -44,10 +44,15 @@ type Item struct {
 	Alternates        []Alternate `json:"alternate"`
 	CanonicalURL      string      `json:"canonicalUrl"`
 	Crawled           int64       `json:"crawled"`
+	Engagement        int64       `json:"engagement"`
+	EngagementRate    float64     `json:"engagementRate"`
 	ContentForSummary string
 	Url               string
 	Products          []string
 	SummarizedByAI    sql.NullString
+	TimeToReadMin     int
+	Kind              string
+	Readers           []string
 }
 
 type Stream struct {
@@ -162,7 +167,7 @@ func (stream *Stream) GetFeedAndDecodeJson(continuation string) error {
 			item.ContentForSummary = item.Summary.Content
 		}
 
-		fmt.Printf("%s|%s|%s|%d|%s|%d\n", item.Id, item.Title, item.Author, item.Published, item.Url, len(item.ContentForSummary))
+		fmt.Printf("%s|%s|%s|%d|%s|%d|%d|%f\n", item.Id, item.Title, item.Author, item.Published, item.Url, len(item.ContentForSummary), item.Engagement, item.EngagementRate)
 	}
 
 	// Set the number of items to Count
@@ -220,8 +225,8 @@ func (stream *Stream) SaveFeedToDB(dbConfig DBConfig) error {
 		// - Convert Unix milliseconds to datetime for SQL
 		publishedDateTime := time.Unix(0, item.Published*int64(time.Millisecond))
 		crawledDateTime := time.Unix(0, item.Crawled*int64(time.Millisecond))
-		_, err = tx.Exec("INSERT IGNORE INTO item (id, title, author, published, crawled, content, origin_id, url) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-			item.Id, item.Title, item.Author, publishedDateTime, crawledDateTime, item.ContentForSummary, originMap[item.Origin.StreamId].Id, item.Url)
+		_, err = tx.Exec("INSERT IGNORE INTO item (id, title, author, published, crawled, content, origin_id, url, engagement, engagementRate) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+			item.Id, item.Title, item.Author, publishedDateTime, crawledDateTime, item.ContentForSummary, originMap[item.Origin.StreamId].Id, item.Url, item.Engagement, item.EngagementRate)
 		if err != nil {
 			// If there's an error, rollback the transaction
 			tx.Rollback()

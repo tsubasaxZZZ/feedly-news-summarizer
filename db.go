@@ -122,11 +122,18 @@ func (dbConfig DBConfig) UpdateItemSummary(item Item, status string) error {
 		products = nil
 	}
 
-	_, err = dbConfig.Db.Exec("UPDATE item SET summarizedByAI = ?, products = ?, status = ? WHERE id = ?", item.SummarizedByAI, products, status, item.Id)
+	readers, err := json.Marshal(item.Readers)
+	if err != nil {
+		log.Printf("error marshaling readers: %v", err)
+		readers = nil
+	}
+	log.Println("==============id:", item.Id)
+	_, err = dbConfig.Db.Exec("UPDATE item SET summarizedByAI = ?, products = ?, status = ?, time = ?, kind = ?, reader = ? WHERE id = ?", item.SummarizedByAI, products, status, item.TimeToReadMin, item.Kind, readers, item.Id)
 	if err != nil {
 		log.Printf("error updating item summary: %v", err)
 		return err
 	}
+
 	log.Printf("Updated item summary: %s\n", item.Id)
 	return nil
 }
