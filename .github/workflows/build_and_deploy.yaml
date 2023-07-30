@@ -14,6 +14,7 @@ on:
   pull_request:
     branches: 
       [ main ]
+    types: [closed, synchronize]
     paths:
       - 'web/**'
       - 'cmd/getfeed/**'
@@ -26,7 +27,7 @@ on:
       web:
         type: boolean
         required: true
-        default: true
+        default: false
         description: Build and deploy web app
       getfeed:
         type: boolean
@@ -44,9 +45,9 @@ permissions:
   contents: read
 
 env:
-  CONTAINER_NAME: sampleapp
-  CONTAINER_APP_NAME: aca-sample
-  RESOURCE_GROUP: rg-sample
+  CONTAINER_APP_NAME_WEB: feedlyweb
+  CONTAINER_IMAGE_NAME_WEB: tsubasaxzzz/feedly-web
+  RESOURCE_GROUP: rg-feedly
 
 jobs:
   build:
@@ -89,6 +90,40 @@ jobs:
           uses: docker/build-push-action@v2
           with:
             push: true
-            tags: tsubasaxzzz/feedly-web:${{ github.sha }}
+            tags: ${{ env.CONTAINER_IMAGE_NAME_WEB }}:${{ github.sha }}
             file: ./Dockerfile.web
             context: ./
+
+        - name: Set outputs for the job
+          id: set-outputs
+          run: |
+            echo "web=${{ steps.filter.outputs.web }}" >> $GITHUB_OUTPUT
+            echo "getfeed=${{ steps.filter.outputs.getfeed }}" >> $GITHUB_OUTPUT
+            echo "summarizefeed=${{ steps.filter.outputs.summarizefeed }}" >> $GITHUB_OUTPUT
+
+    # Define outputs for the job that can be accessed by other jobs
+    outputs:
+      web: ${{ steps.set-outputs.outputs.web }}
+      getfeed: ${{ steps.set-outputs.outputs.getfeed }}
+      summarizefeed: ${{ steps.set-outputs.outputs.summarizefeed }}
+
+  deploy:
+      runs-on: ubuntu-latest
+      needs: build
+      
+      steps:
+        - name: Azure Login
+          uses: azure/login@v1
+          with:
+            client-id: ${{ secrets.AZURE_CLIENT_ID }}
+            tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+            subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+        - name: Deploy to web containerapp
+          # jobs.build.steps.filter.outputs.web == 'true' means that web app is changed
+          if: needs.build.outputs.web == 'true' || github.event.inputs.web == 'true'
+          uses: azure/CLI@v1
+          with:
+            inlineScript: |
+              az config set extension.use_dynamic_install=yes_without_prompt
+              az containerapp update -n ${{ env.CONTAINER_APP_NAME_WEB }} -g ${{ env.RESOURCE_GROUP }} --image ${{ env.CONTAINER_IMAGE_NAME_WEB }}:${{ github.sha }}
