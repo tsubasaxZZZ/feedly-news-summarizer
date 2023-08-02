@@ -25,14 +25,14 @@ app.get('/', async (req, res) => {
     let sql = `
       SELECT *
       FROM news_view
-      WHERE DATE(published) BETWEEN CURDATE() - INTERVAL 3 DAY AND CURDATE()
-      ORDER BY published DESC, origin_title
+      WHERE DATE(created_date) BETWEEN CURDATE() - INTERVAL 3 DAY AND CURDATE()
+      ORDER BY created_date DESC, origin_title
     `;
 
     try {
         const [rows] = await db.query(sql);
         const newsItemsGroupedByDate = rows.reduce((groups, item) => {
-            const date = item.published.toISOString().split('T')[0];
+            const date = item.created_date.toISOString().split('T')[0];
             const origin_title = item.origin_title;
 
             if (!groups[date]) {
@@ -59,14 +59,14 @@ app.get('/source/:origin_id', async (req, res) => {
     let sql = `
       SELECT *
       FROM news_view
-      WHERE origin_id = ? AND  DATE(published) BETWEEN CURDATE() - INTERVAL 3 DAY AND CURDATE()
-      ORDER BY published DESC
+      WHERE origin_id = ? AND  DATE(created_date) BETWEEN CURDATE() - INTERVAL 3 DAY AND CURDATE()
+      ORDER BY created_date DESC
     `;
 
     try {
         const [rows] = await db.query(sql, [origin_id]);
         const newsItemsGroupedByDate = rows.reduce((groups, item) => {
-            const date = item.published.toISOString().split('T')[0];
+            const date = item.created_date.toISOString().split('T')[0];
             if (!groups[date]) {
                 groups[date] = [];
             }
