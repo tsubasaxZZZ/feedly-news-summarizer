@@ -73,8 +73,9 @@ app.get('/source/:origin_id', async (req, res) => {
             groups[date].push(item);
             return groups;
         }, {});
+        const origin_title = rows[0].origin_title;
 
-        res.render('source', { newsItemsGroupedByDate });
+        res.render('source', { newsItemsGroupedByDate, origin_title });
     } catch (err) {
         console.error(err);
         res.status(500).send('Server error');

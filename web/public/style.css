@@ -135,13 +135,13 @@ a:active {
 }
 
 .header-inner .header-title span {
-    font-size: 1.6rem;
+    font-size: 1.4rem;
     font-weight: bold;
     color: #fff;
     padding: 0 1rem;
     position: absolute;
     left: 114px;
-    top: 14px;
+    top: 18px;
 }
 
 .search-container {
@@ -304,11 +304,9 @@ a:active {
         font-size: 1.4rem;
     }
 
-    p {
-        max-width: 100%;
-        text-overflow: ellipsis;
-        overflow: hidden;
-        white-space: nowrap;
+
+    .header-inner {
+        display: block;
     }
 
     .header-inner .header-title {
@@ -316,7 +314,7 @@ a:active {
     }
 
     .search-container {
-        width: 50%;
+        width: 100%;
     }
 
     #news-feed .day-group .news-group {
