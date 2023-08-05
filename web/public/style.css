@@ -1,0 +1,111 @@
+body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background-color: #f4f4f4;
+    color: #333;
+    padding: 10px;
+}
+
+.search-container {
+    margin-bottom: 20px;
+}
+
+#news-feed .day-group {
+    margin-bottom: 30px;
+    background-color: white;
+    border-radius: 5px;
+    padding: 20px;
+    box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.1);
+}
+
+#news-feed .day-group .day {
+    font-size: 24px;
+    font-weight: bold;
+    color: #666;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+}
+
+#news-feed .day-group .news-group .author {
+    font-size: 20px;
+    margin: 10px 0;
+    color: #333;
+}
+
+#news-feed .day-group .news-group .news-item {
+    background-color: #f9f9f9;
+    /* Default background color */
+    padding: 10px;
+    margin-bottom: 5px;
+}
+
+#news-feed .day-group .news-group .news-item .title {
+    font-size: 18px;
+    margin-bottom: 5px;
+    color: black;
+}
+
+#news-feed .day-group .news-group .news-item .title .product-name {
+    color: #999;
+    font-size: 0.8em;
+}
+
+#news-feed .day-group .news-group .news-item .summary {
+    color: black;
+}
+
+.pagination-container {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 20px;
+}
+
+a {
+    color: #666;
+    /* Unvisited link */
+    text-decoration: none;
+    /* No underline */
+}
+
+a:visited {
+    color: #555;
+    /* Visited link */
+}
+
+a:hover {
+    color: #444;
+    /* Mouse over link */
+}
+
+a:active {
+    color: #333;
+    /* Selected link */
+}
+
+.link-icon {
+    font-size: 0.8em;
+}
+
+.summary {
+    /* background-color: #eee; */
+    padding: 0px;
+    margin-top: 0px;
+    margin-bottom: 0px;
+}
+
+#news-feed .day-group .news-group .news-item[data-kind="Tutorial"] {
+    background-color: #d9f9f9;
+}
+
+#news-feed .day-group .news-group .news-item[data-kind="Announcement"] {
+    background-color: #f9f9d9;
+}
+
+#news-feed .day-group .news-group .news-item[data-kind="Tech"]::before {
+    content: 'Tech';
+    background-color: #ffa0a0;
+    font-size: 80%;
+    color: #fff;
+    padding: .1rem 1rem;
+    border-radius: 5px;
+}
