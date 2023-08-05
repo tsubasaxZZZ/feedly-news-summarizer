@@ -1,39 +1,50 @@
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>News Feed</title>
+  <title>Tech News by Author</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
   <link rel="stylesheet" href="/style.css">
 </head>
-
+  
 <body>
-  <div class="search-container">
-    <input type="text" id="search-box" placeholder="Search...">
-  </div>
-  <div id="news-feed">
+  <header>
+    <div class="header-inner">
+      <div class="header-title"><h1><a href="/">Tech News</a></h1><span>by xxxx</span></div>
+      <div class="search-container">
+        <input type="text" id="search-box" placeholder="Search">
+      </div>
+    </div>
+  </header>
+  <div id="main">
+    <div id="news-feed">
     <% Object.entries(newsItemsGroupedByDate).forEach(([date, items])=> { %>
       <div class="day-group">
         <div class="day">
           <%= date %>
         </div>
         <div class="news-group">
+          <div class="news-list no-author">
           <% items.forEach(item=> { %>
             <div class="news-item" data-kind="<%= item.kind %>">
               <div class="title"><a href="<%= item.url %>" target="_blank">
                   <%= item.title %>
                 </a><span class="product-name">[<%= item.products %>] </span></div>
-              <div class="summary">
+              <p class="summary">
                 <%= item.summarizedByAI %>
-              </div>
+              </p>
             </div>
-            <% }); %>
+          <% }); %>
+          </div>
         </div>
       </div>
-      <% }); %>
+    <% }); %>
+    </div>
   </div>
   <div class="pagination-container">
     <button id="prev-page">Previous</button>

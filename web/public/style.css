@@ -1,63 +1,102 @@
+/* A Modern CSS Reset */
+ 
+*,
+*::before,
+*::after {
+    box-sizing: border-box
+}
+
+body,
+h1,
+h2,
+h3,
+h4,
+p,
+figure,
+blockquote,
+dl,
+dd {
+    margin: 0
+}
+
+ul[role="list"],
+ol[role="list"] {
+    list-style: none
+}
+
+html:focus-within {
+    scroll-behavior: smooth
+}
+
+body {
+    min-height: 100vh;
+    text-rendering: optimizeSpeed;
+    line-height: 1.5
+}
+
+a:not([class]) {
+    text-decoration-skip-ink: auto
+}
+
+img,
+picture {
+    max-width: 100%;
+    display: block
+}
+
+input,
+button,
+textarea,
+select {
+    font: inherit
+}
+
+@media(prefers-reduced-motion:reduce) {
+    html:focus-within {
+        scroll-behavior: auto
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+        scroll-behavior: auto !important
+    } 
+}
+
+html {
+    font-size: 62.5%;
+}
+
 body {
     font-family: 'Noto Sans JP', sans-serif;
-    background-color: #f4f4f4;
-    color: #333;
-    padding: 10px;
+    font-size: 1.6rem;
+    background-color: #757575;
+    color: #444;
+    margin: 10px;
 }
 
-.search-container {
-    margin-bottom: 20px;
+h1 {
+    font-size: 2.1rem;
+    color: #fff;
 }
 
-#news-feed .day-group {
-    margin-bottom: 30px;
-    background-color: white;
-    border-radius: 5px;
-    padding: 20px;
-    box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.1);
+h2 {
+    font-size: 1.5rem;
 }
 
-#news-feed .day-group .day {
-    font-size: 24px;
-    font-weight: bold;
-    color: #666;
-    border-bottom: 1px solid #eee;
-    padding-bottom: 10px;
-    margin-bottom: 10px;
+h3 {
+    font-size: 1.8rem;
 }
 
-#news-feed .day-group .news-group .author {
-    font-size: 20px;
-    margin: 10px 0;
-    color: #333;
+p {
+    font-size: 1.4rem;
 }
 
-#news-feed .day-group .news-group .news-item {
-    background-color: #f9f9f9;
-    /* Default background color */
-    padding: 10px;
-    margin-bottom: 5px;
-}
-
-#news-feed .day-group .news-group .news-item .title {
-    font-size: 18px;
-    margin-bottom: 5px;
-    color: black;
-}
-
-#news-feed .day-group .news-group .news-item .title .product-name {
-    color: #999;
-    font-size: 0.8em;
-}
-
-#news-feed .day-group .news-group .news-item .summary {
-    color: black;
-}
-
-.pagination-container {
-    display: flex;
-    justify-content: space-between;
-    margin-top: 20px;
+span {
+    font-size: 1.2rem;
 }
 
 a {
@@ -73,39 +112,236 @@ a:visited {
 }
 
 a:hover {
-    color: #444;
+    color: #aaa;
     /* Mouse over link */
 }
 
 a:active {
-    color: #333;
+    color: #555;
     /* Selected link */
 }
 
-.link-icon {
-    font-size: 0.8em;
+.header-inner {
+    display: flex;
+    margin-bottom: 10px;
 }
 
-.summary {
-    /* background-color: #eee; */
-    padding: 0px;
-    margin-top: 0px;
-    margin-bottom: 0px;
+.header-inner .header-title {
+    width: 80%;
 }
 
-#news-feed .day-group .news-group .news-item[data-kind="Tutorial"] {
-    background-color: #d9f9f9;
+.header-inner h1 a {
+    color: #fff;
 }
 
-#news-feed .day-group .news-group .news-item[data-kind="Announcement"] {
-    background-color: #f9f9d9;
+.header-inner .header-title span {
+    font-size: 1.6rem;
+    font-weight: bold;
+    color: #fff;
+    padding: 0 1rem;
+    position: absolute;
+    left: 114px;
+    top: 14px;
+}
+
+.search-container {
+    width: 20%;
+    text-align: right;
+}
+
+.search-container input#search-box {
+    width: 100%;
+    height: 3rem;
+    padding-left: .5rem;
+    border: none;
+    border-radius: 3px;
+    font-size: 1.3rem;
+}
+
+.search-container input#search-box:focus {
+    outline: 0;
+}
+
+#news-feed .day-group {
+    margin-bottom: 10px;
+    background-color: #fff;
+    border-radius: 5px;
+    padding: 5px 10px;
+    box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.1);
+}
+
+#news-feed .day-group .day {
+    color: #666;
+}
+
+#news-feed .day-group .news-group {
+    display: flex;
+
+}
+
+#news-feed .day-group .news-group .author {
+    width: 10%;
+    padding: 5px;
+    line-height: 1.8rem;
+    /*border-bottom: 1px dotted #999;*/
+}
+
+#news-feed .day-group .news-group .link-icon {
+    display: block;
+    font-size: 1.3rem;
+    color: #888;
+}
+
+#news-feed .day-group .news-group .link-icon span {
+    font-size: 1.6rem;
+    vertical-align: middle;
+}
+
+#news-feed .day-group .news-group .news-list {
+    width: 90%;
+    display: flex;
+    flex-direction: column;
+}
+
+#news-feed .day-group .news-group .news-list.no-author {
+    width: 100%;
+}
+
+#news-feed .day-group .news-group .news-item {
+    background-color: #efefef;
+    /* Default background color */
+    padding: 5px 10px;
+    margin-bottom: 5px;
+    border-radius: 5px;
+}
+
+#news-feed .day-group .news-group .news-item .title {
+    margin: 0 0 2px 2px;
+    display: inline-block;
+}
+
+#news-feed .day-group .news-group .news-item .title .product-name {
+    color: #999;
+    font-weight: 500;
+}
+
+#news-feed .day-group .news-group .news-item::before {
+    font-size: 1.2rem;
+    color: #fff;
+    padding: 0rem 1.4rem .2rem;
+    border-radius: 3px;
+    vertical-align: top;
+    line-height: 2.6rem;
+}
+
+#news-feed .day-group .news-group .news-item[data-kind=""]::before {
+    content: 'Others';
+    background-color: #e49e1c;
+}
+
+#news-feed .day-group .news-group .news-item[data-kind="Announcement"]::before {
+    content: 'Announcement';
+    background-color: #5a7fc4;
+}
+
+#news-feed .day-group .news-group .news-item[data-kind="Artikkeli"]::before,
+#news-feed .day-group .news-group .news-item[data-kind="Article"]::before {
+    content: 'Article';
+    background-color: #9e70c4;
+}
+
+#news-feed .day-group .news-group .news-item[data-kind="日記"]::before,
+#news-feed .day-group .news-group .news-item[data-kind="Journal"]::before {
+    content: 'Journal';
+    background-color: #9e70c4;
+}
+
+#news-feed .day-group .news-group .news-item[data-kind="Koulutus"]::before {
+    content: 'Education';
+    background-color: #c45aaa;
 }
 
 #news-feed .day-group .news-group .news-item[data-kind="Tech"]::before {
     content: 'Tech';
-    background-color: #ffa0a0;
-    font-size: 80%;
-    color: #fff;
-    padding: .1rem 1rem;
-    border-radius: 5px;
+    background-color: #ff7474;
+}
+
+#news-feed .day-group .news-group .news-item[data-kind="Training"]::before {
+    content: 'Training';
+    background-color: #5ab92e;
+}
+
+#news-feed .day-group .news-group .news-item[data-kind="チュートリアル"]::before,
+#news-feed .day-group .news-group .news-item[data-kind="Tutorial"]::before {
+    content: 'Tutorial';
+    background-color: #49a3a3;
+}
+
+.pagination-container {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+}
+
+.pagination-container button {
+    height: 3rem;
+    padding: .5rem 1rem;
+    border-style: none;
+    border-radius: 3px;
+    font-size: 1.3rem;
+    cursor: pointer;
+}
+
+.pagination-container button:hover {
+    background-color:#dbdbdb;
+}
+
+
+
+@media screen and (max-width:480px) {
+
+    h3 {
+        font-size: 1.4rem;
+    }
+
+    p {
+        max-width: 100%;
+        text-overflow: ellipsis;
+        overflow: hidden;
+        white-space: nowrap;
+    }
+
+    .header-inner .header-title {
+        width: 50%;
+    }
+
+    .search-container {
+        width: 50%;
+    }
+
+    #news-feed .day-group .news-group {
+        display: block;
+    }
+
+    #news-feed .day-group .news-group .author {
+        width: 100%;
+    }
+    #news-feed .day-group .news-group .link-icon {
+        display: inline-block;
+    }
+    
+    #news-feed .day-group .news-group .news-list {
+        display: block;
+        width: 100%;
+    }
+
+    #news-feed .day-group .news-group .news-item {
+        width: 100%;
+    }
+    #news-feed .day-group .news-group .news-item::before {
+        font-size: 1.1rem;
+        padding: 0rem 1.1rem;
+        border-radius: 2px;
+    }
+
 }
