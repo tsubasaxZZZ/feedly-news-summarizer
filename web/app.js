@@ -24,8 +24,7 @@ const db = mysql.createPool({
 app.get('/', async (req, res) => {
     let sql = `
       SELECT *
-      FROM news_view
-      WHERE DATE(created_date) BETWEEN CURDATE() - INTERVAL 3 DAY AND CURDATE()
+      FROM latest_news_view
       ORDER BY created_date DESC, origin_title
     `;
 
@@ -57,14 +56,21 @@ app.get('/', async (req, res) => {
 app.get('/source/:origin_id', async (req, res) => {
     const { origin_id } = req.params;
     let sql = `
-      SELECT *
-      FROM news_view
-      WHERE origin_id = ? AND  DATE(created_date) BETWEEN CURDATE() - INTERVAL 3 DAY AND CURDATE()
-      ORDER BY created_date DESC
+        SELECT nv.*
+        FROM news_view nv
+        JOIN (
+            SELECT DISTINCT DATE(published) as publishDate
+            FROM news_view
+            WHERE origin_id = ?
+            ORDER BY publishDate DESC
+            LIMIT 31
+        ) AS sub_dates ON DATE(nv.published) = sub_dates.publishDate
+        WHERE nv.origin_id = ?
+        ORDER BY nv.published DESC, nv.origin_title;
     `;
 
     try {
-        const [rows] = await db.query(sql, [origin_id]);
+        const [rows] = await db.query(sql, [origin_id, origin_id]);
         const newsItemsGroupedByDate = rows.reduce((groups, item) => {
             const date = item.created_date.toISOString().split('T')[0];
             if (!groups[date]) {
