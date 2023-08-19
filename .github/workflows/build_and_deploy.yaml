@@ -29,16 +29,11 @@ on:
         required: true
         default: false
         description: Build and deploy web app
-      getfeed:
+      cmd:
         type: boolean
         required: true
         default: false
-        description: Build and deploy getfeed app
-      summarizefeed:
-        type: boolean
-        required: true
-        default: false
-        description: Build and deploy summarizefeed app
+        description: Build and deploy cmd
 
 permissions:
   id-token: write
@@ -47,7 +42,10 @@ permissions:
 
 env:
   CONTAINER_APP_NAME_WEB: feedlyweb
+  CONTAINER_APP_NAME_GETFEED: getfeed
+  CONTAINER_APP_NAME_SUMMARIZEFEED: summarizefeed
   CONTAINER_IMAGE_NAME_WEB: tsubasaxzzz/feedly-web
+  CONTAINER_IMAGE_NAME_CMD: tsubasaxzzz/feedly-tool
   RESOURCE_GROUP: rg-feedly
 
 jobs:
@@ -81,10 +79,8 @@ jobs:
             filters: |
               web:
                 - 'web/**'
-              getfeed:
-                - 'cmd/getfeed/**'
-              summarizefeed:
-                - 'cmd/summarizefeed/**'
+              cmd:
+                - 'cmd/**'
 
         - name: Build and push web image
           if: steps.filter.outputs.web == 'true' || github.event.inputs.web == 'true'
@@ -94,19 +90,26 @@ jobs:
             tags: ${{ env.CONTAINER_IMAGE_NAME_WEB }}:${{ github.sha }}
             file: ./Dockerfile.web
             context: ./
+        - name: Build and push cmd image
+          if: steps.filter.outputs.cmd == 'true' || github.event.inputs.cmd == 'true'
+          uses: docker/build-push-action@v2
+          with:
+            push: true
+            tags: ${{ env.CONTAINER_IMAGE_NAME_CMD }}:${{ github.sha }}
+            file: ./Dockerfile
+            context: ./
+  
 
         - name: Set outputs for the job
           id: set-outputs
           run: |
             echo "web=${{ steps.filter.outputs.web }}" >> $GITHUB_OUTPUT
-            echo "getfeed=${{ steps.filter.outputs.getfeed }}" >> $GITHUB_OUTPUT
-            echo "summarizefeed=${{ steps.filter.outputs.summarizefeed }}" >> $GITHUB_OUTPUT
+            echo "cmd=${{ steps.filter.outputs.cmd }}" >> $GITHUB_OUTPUT
 
     # Define outputs for the job that can be accessed by other jobs
     outputs:
       web: ${{ steps.set-outputs.outputs.web }}
-      getfeed: ${{ steps.set-outputs.outputs.getfeed }}
-      summarizefeed: ${{ steps.set-outputs.outputs.summarizefeed }}
+      cmd: ${{ steps.set-outputs.outputs.cmd }}
 
   deploy:
       runs-on: ubuntu-latest
@@ -129,3 +132,12 @@ jobs:
             inlineScript: |
               az config set extension.use_dynamic_install=yes_without_prompt
               az containerapp update -n ${{ env.CONTAINER_APP_NAME_WEB }} -g ${{ env.RESOURCE_GROUP }} --image ${{ env.CONTAINER_IMAGE_NAME_WEB }}:${{ github.sha }}
+
+        - name: Deploy to job containerapp
+          if: needs.build.outputs.cmd == 'true' || github.event.inputs.cmd == 'true'
+          uses: azure/CLI@v1
+          with:
+            inlineScript: |
+              az config set extension.use_dynamic_install=yes_without_prompt
+              az containerapp job update -n ${{ env.CONTAINER_APP_NAME_GETFEED }} -g ${{ env.RESOURCE_GROUP }} --image ${{ env.CONTAINER_IMAGE_NAME_CMD }}:${{ github.sha }}
+              az containerapp job update -n ${{ env.CONTAINER_APP_NAME_SUMMARIZEFEED }} -g ${{ env.RESOURCE_GROUP }} --image ${{ env.CONTAINER_IMAGE_NAME_CMD }}:${{ github.sha }}
