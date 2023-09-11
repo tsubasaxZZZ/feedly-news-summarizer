@@ -8,14 +8,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP&display=swap">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
   <link rel="stylesheet" href="/style.css">
 </head>
-  
+
 <body>
   <header>
     <div class="header-inner">
-      <div class="header-title"><h1><a href="/">Tech News</a></h1><span>by <%= origin_title %></span></div>
+      <div class="header-title">
+        <h1><a href="/">Tech News</a></h1><span>by <%= origin_title %></span>
+      </div>
       <div class="search-container">
         <input type="text" id="search-box" placeholder="Search">
       </div>
@@ -23,32 +26,32 @@
   </header>
   <div id="main">
     <div id="news-feed">
-    <% Object.entries(newsItemsGroupedByDate).forEach(([date, items])=> { %>
-      <div class="day-group">
-        <div class="day">
-          <%= date %>
-        </div>
-        <div class="news-group">
-          <div class="news-list no-author">
-          <% items.forEach(item=> { %>
-            <div class="news-item" data-kind="<%= item.kind %>">
-              <div class="title"><a href="<%= item.url %>" target="_blank">
-                  <%= item.title %>
-                </a><span class="product-name">[<%= item.products %>] </span></div>
-              <p class="summary">
-                <%= item.summarizedByAI %>
-              </p>
+      <% Object.entries(newsItemsGroupedByDate).forEach(([date, items])=> { %>
+        <div class="day-group">
+          <div class="day">
+            <%= date %>
+          </div>
+          <div class="news-group">
+            <div class="news-list no-author">
+              <% items.forEach(item=> { %>
+                <div class="news-item" data-kind="<%= item.kind %>">
+                  <div class="title"><a href="<%= item.url %>" target="_blank">
+                      <%= item.title %>
+                    </a><span class="product-name">[<%= item.products %>] </span></div>
+                  <p class="summary">
+                    <%= item.summarizedByAI %>
+                  </p>
+                </div>
+                <% }); %>
             </div>
-          <% }); %>
           </div>
         </div>
-      </div>
-    <% }); %>
+        <% }); %>
     </div>
   </div>
   <div class="pagination-container">
-    <button id="prev-page">Previous</button>
-    <button id="next-page">Next</button>
+    <a href="/source/<%= origin_id %>?page=<%= page - 1 %>"><button id="prev-page">Previous</button></a>
+    <a href="/source/<%= origin_id %>?page=<%= page + 1 %>"><button id="next-page">Next</button></a>
   </div>
 </body>
 
