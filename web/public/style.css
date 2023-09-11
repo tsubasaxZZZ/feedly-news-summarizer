@@ -296,7 +296,19 @@ a:active {
     background-color:#dbdbdb;
 }
 
+.search-container form {
+    display: flex; /* Flexboxを使用して横並びにする */
+    align-items: center; /* 縦方向の中央揃え */
+}
 
+#search-box {
+    flex: 1; /* input要素を可能な限り広げる */
+    margin-right: 10px; /* 右のボタンとの間隔を確保 */
+}
+
+button[type="submit"] {
+    padding: 5px 10px; /* ボタンのパディングを調整 */
+}
 
 @media screen and (max-width:480px) {
 
