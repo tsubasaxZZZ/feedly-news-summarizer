@@ -51,9 +51,9 @@
         <% }); %>
     </div>
     <div class="pagination-container">
-      <button id="prev-page">Previous</button>
-      <button id="next-page">Next</button>
-    </div>
+      <a href="/?page=<%= page - 1 %>"><button id="prev-page">Previous</button></a>
+      <a href="/?page=<%= page + 1 %>"><button id="next-page">Next</button></a>
+  </div>
   </div>
 </body>
 

@@ -22,14 +22,25 @@ const db = mysql.createPool({
 });
 
 app.get('/', async (req, res) => {
-    let sql = `
-      SELECT *
-      FROM latest_news_view
-      ORDER BY created_date DESC, origin_title
+    const page = parseInt(req.query.page) || 1;
+    const pageSize = 5; // 1ページあたりの日数を設定
+    const offset = (page - 1) * pageSize;
+
+    const sql = `
+        SELECT nv.*
+        FROM news_view nv
+        JOIN (
+            SELECT DISTINCT DATE(created_date) as createdDate
+            FROM news_view
+            ORDER BY createdDate DESC
+            LIMIT ? OFFSET ?
+        ) AS sub_dates ON DATE(nv.created_date) = sub_dates.createdDate
+        ORDER BY nv.created_date DESC, nv.origin_title;
+        
     `;
 
     try {
-        const [rows] = await db.query(sql);
+        const [rows] = await db.query(sql, [pageSize, offset]);
         const newsItemsGroupedByDate = rows.reduce((groups, item) => {
             const date = item.created_date.toISOString().split('T')[0];
             const origin_title = item.origin_title;
@@ -46,7 +57,7 @@ app.get('/', async (req, res) => {
             return groups;
         }, {});
 
-        res.render('index', { newsItemsGroupedByDate });
+        res.render('index', { newsItemsGroupedByDate, page });
     } catch (err) {
         console.error(err);
         res.status(500).send('Server error');
@@ -54,23 +65,27 @@ app.get('/', async (req, res) => {
 });
 
 app.get('/source/:origin_id', async (req, res) => {
-    const { origin_id } = req.params;
+    const origin_id = req.params.origin_id;
+    const page = parseInt(req.query.page) || 1;
+    const pageSize = 5; // 1ページあたりの日数を設定
+    const offset = (page - 1) * pageSize;
+
     let sql = `
         SELECT nv.*
         FROM news_view nv
         JOIN (
-            SELECT DISTINCT DATE(published) as publishDate
+            SELECT DISTINCT DATE(created_date) as createdDate
             FROM news_view
             WHERE origin_id = ?
-            ORDER BY publishDate DESC
-            LIMIT 31
-        ) AS sub_dates ON DATE(nv.published) = sub_dates.publishDate
+            ORDER BY createdDate DESC
+            LIMIT ? OFFSET ?
+        ) AS sub_dates ON DATE(nv.created_date) = sub_dates.createdDate
         WHERE nv.origin_id = ?
-        ORDER BY nv.published DESC, nv.origin_title;
+        ORDER BY nv.created_date DESC, nv.origin_title;
     `;
 
     try {
-        const [rows] = await db.query(sql, [origin_id, origin_id]);
+        const [rows] = await db.query(sql, [origin_id, pageSize, offset, origin_id]);
         const newsItemsGroupedByDate = rows.reduce((groups, item) => {
             const date = item.created_date.toISOString().split('T')[0];
             if (!groups[date]) {
@@ -81,7 +96,7 @@ app.get('/source/:origin_id', async (req, res) => {
         }, {});
         const origin_title = rows[0].origin_title;
 
-        res.render('source', { newsItemsGroupedByDate, origin_title });
+        res.render('source', { newsItemsGroupedByDate, origin_id, origin_title, page });
     } catch (err) {
         console.error(err);
         res.status(500).send('Server error');
