@@ -90,8 +90,8 @@ deploy-to-containerapps-web:
 	 -g $(RESOURCE_GROUP) \
 	 --image tsubasaxzzz/feedly-web:latest \
 	 --environment $(ENVIRONMENT) \
-	 --secrets  "db-password=$(DB_PASSWORD)" "aoai-key=$(AOAI_KEY)" \
-	 --env-vars "DB_PASSWORD=secretref:db-password" "AOAI_KEY=secretref:aoai-key" "DB_HOST=$(DB_HOST)" "DB_USER=$(DB_USER)" "DB_NAME=$(DB_NAME)" "AOAI_ENDPOINT=$(AOAI_ENDPOINT)" \
+	 --secrets  "db-password=$(DB_PASSWORD)" \
+	 --env-vars "DB_PASSWORD=secretref:db-password" "DB_HOST=$(DB_HOST)" "DB_USER=$(DB_USER)" "DB_NAME=$(DB_NAME)" \
 	 --ingress 'external' --target-port 3000 --exposed-port 3000
 
 .PHONY: delete-job

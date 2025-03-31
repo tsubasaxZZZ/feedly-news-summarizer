@@ -31,6 +31,7 @@ func main() {
 	flag.IntVar(&concurrency, "c", 3, "Concurrency")
 	flag.Parse()
 
+	log.Printf("Concurrency: %d\n", concurrency)
 	// Get parameter related to DB
 	dbConfig := feedly.DBConfig{
 		Host:     os.Getenv("DB_HOST"),
@@ -51,11 +52,11 @@ func main() {
 	log.Printf("Count items: %d\n", len(items))
 
 	config := openai.DefaultAzureConfig(os.Getenv("AOAI_KEY"), os.Getenv("AOAI_ENDPOINT"))
-	config.APIVersion = "2023-07-01-preview"
+	config.APIVersion = "2024-06-01"
 	config.AzureModelMapperFunc = func(model string) string {
 		modelmapper := map[string]string{
 			// "gpt-3.5-turbo-0613": "tsunomurchatgpt",
-			"gpt-3.5-turbo-16k-0613": "tsunomur-gpt-35-turb-16k",
+			"gpt-4o": "gpt-4o",
 		}
 		if val, ok := modelmapper[model]; ok {
 			return val
@@ -65,25 +66,44 @@ func main() {
 
 	client := openai.NewClientWithConfig(config)
 
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
 	// Summarize content by using Azure Open AI Service
 	limit := make(chan struct{}, concurrency)
 	var wg sync.WaitGroup
 	for i, item := range items {
-		// Create goroutine for each item. Max 10 goroutines at the same time.
 		wg.Add(1)
 
 		item := item
 		i := i
-		go func() {
-			var status string
-			limit <- struct{}{}
+		go func(ctx context.Context, item feedly.Item, i int) {
 			defer wg.Done()
+			limit <- struct{}{}
+			defer func() { <-limit }()
+
+			// Check if context is canceled
+			select {
+			case <-ctx.Done():
+				return
+			default:
+			}
+
+			var status string
+
 			log.Printf("Start summarizing: %s, count: %d\n", item.Title, i+1)
 			err := summarizeContentByOpenAI(&item, *client)
 			if err != nil {
 				log.Println(err)
 				status = err.Error()
 			}
+			// If status contains 429, it means rate limit exceeded. So,break the loop.
+			if strings.Contains(status, "429") {
+				log.Println("Rate limit exceeded. Stop processing.")
+				cancel()
+				return
+			}
+
 			// Save summarized content to DB
 			if !onlyDumpResult {
 				// Start transaction
@@ -102,8 +122,7 @@ func main() {
 					log.Println(err)
 				}
 			}
-			<-limit
-		}()
+		}(ctx, item, i)
 	}
 	wg.Wait()
 
@@ -131,15 +150,12 @@ func summarizeContentByOpenAI(item *feedly.Item, client openai.Client) error {
 	resp, err := client.CreateChatCompletion(
 		context.Background(),
 		openai.ChatCompletionRequest{
-			Model: openai.GPT3Dot5Turbo16K0613,
+			Model: openai.GPT4o,
 			Messages: []openai.ChatCompletionMessage{
 				{
 					Role: openai.ChatMessageRoleSystem,
 					Content: `
-					Please provide as Japanese, don't use English. Provide one or two sentence summary of the following text, emphasizing the most impactful new feature and main service, product if this text including new feature release. Keep the summary extremely brief, ideally within 200 characters. Please translate into Japanese. \n
-					Example:
-						"Azure Monitor LogsのテーブルレベルRBACが改善され、特定のテーブルへの権限割り当てが可能になった。以前よりも柔軟に権限を管理でき、より正確なアクセス制御が可能となった。"
-					Output:
+					日本語で記入してください。新機能のリリースを含む場合は、最もインパクトのある新機能と主なサービス、製品に重点を置いて、以下の文章を1～2文で要約してください。要約は極めて簡潔に、400字以内が理想です。日本語に翻訳してください。"
 					`,
 				},
 				{
@@ -149,13 +165,14 @@ func summarizeContentByOpenAI(item *feedly.Item, client openai.Client) error {
 			},
 			Functions: []openai.FunctionDefinition{{
 				Name:        "show_summary",
-				Description: "記事のサマリーを200文字程度、2文程度で表示します。製品の種類、読むのにかかるの時間、想定する読者を表示します。",
+				Description: "記事のサマリーを400文字程度、4文程度で表示します。製品の種類、読むのにかかるの時間、想定する読者を表示します。",
 				Parameters: &jsonschema.Definition{
 					Type: jsonschema.Object,
 					Properties: map[string]jsonschema.Definition{
 						"description": {
-							Type:        jsonschema.String,
-							Description: "記事のサマリーを200文字程度、2文程度。Length must not exceed 200 characters. Plese example: Azure Monitor LogsのテーブルレベルRBACが改善され、特定のテーブルへの権限割り当てが可能になった。以前よりも柔軟に権限を管理でき、より正確なアクセス制御が可能となった。",
+							Type: jsonschema.String,
+							Description: `記事のサマリーを400文字程度、4文程度。文末は”である調”であること。必ず日本語にすること。日本語でない場合は日本語に翻訳すること。 
+							Example: Azure Monitor LogsのテーブルレベルRBACが改善され、特定のテーブルへの権限割り当てが可能になった。以前よりも柔軟に権限を管理でき、より正確なアクセス制御が可能となった。`,
 						},
 						"product": {
 							Type:        jsonschema.Array,
@@ -204,7 +221,7 @@ func summarizeContentByOpenAI(item *feedly.Item, client openai.Client) error {
 	if err != nil {
 		return err
 	}
-	log.Printf("Item ID: %s, Item URL: %s, ChatCompletion response: %+v, %+v, %+v\n", item.Id, item.Url, summarizedArgs.Description, summarizedArgs.Products, summarizedArgs.Kind)
+	log.Printf("Item Title: %s, Item ID: %s, Item URL: %s, ChatCompletion response: %+v, %+v, %+v\n", item.Title, item.Id, item.Url, summarizedArgs.Description, summarizedArgs.Products, summarizedArgs.Kind)
 
 	if summarizedArgs.Description != "" {
 		item.SummarizedByAI = sql.NullString{String: summarizedArgs.Description, Valid: true}
