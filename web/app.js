@@ -31,7 +31,7 @@ app.get('/', async (req, res) => {
         FROM news_view
     `;
     const sql = `
-        SELECT nv.*
+        SELECT nv.created_date, nv.origin_id, nv.origin_title, nv.title, nv.kind, nv.url, nv.products, nv.summarizedByAI
         FROM news_view nv
         JOIN (
             SELECT DISTINCT DATE(created_date) as createdDate
@@ -78,7 +78,7 @@ app.get('/source/:origin_id', async (req, res) => {
     const offset = (page - 1) * pageSize;
 
     let sql = `
-        SELECT nv.*
+        SELECT nv.created_date, nv.origin_id, nv.origin_title, nv.title, nv.kind, nv.url, nv.products, nv.summarizedByAI
         FROM news_view nv
         JOIN (
             SELECT DISTINCT DATE(created_date) as createdDate

@@ -73,7 +73,7 @@ func (dbConfig *DBConfig) ConnectDB() error {
 // GetEmptiedSummaryItems gets all items with emptied summary of content
 func (dbConfig DBConfig) GetEmptiedSummaryItems() ([]Item, error) {
 	var items []Item
-	rows, err := dbConfig.Db.Query("SELECT id, title, author, published, content, origin_id, url, summarizedByAI FROM item WHERE summarizedByAI is null AND (status IS NULL OR status NOT LIKE '%error, status code:%')")
+	rows, err := dbConfig.Db.Query("SELECT id, title, author, published, content, origin_id, url FROM item WHERE summarizedByAI is null AND (status IS NULL OR status LIKE '%error, status code:%')")
 	if err != nil {
 		log.Printf("error getting all items with emptied summary of content: %v", err)
 		return items, err
@@ -83,7 +83,7 @@ func (dbConfig DBConfig) GetEmptiedSummaryItems() ([]Item, error) {
 	for rows.Next() {
 		var item Item
 		var publishedDateTime string
-		err := rows.Scan(&item.Id, &item.Title, &item.Author, &publishedDateTime, &item.Summary.Content, &item.OriginId, &item.Url, &item.SummarizedByAI)
+		err := rows.Scan(&item.Id, &item.Title, &item.Author, &publishedDateTime, &item.Summary.Content, &item.OriginId, &item.Url)
 		if err != nil {
 			log.Printf("error scanning rows: %v", err)
 			continue
@@ -141,7 +141,7 @@ func (dbConfig DBConfig) UpdateItemSummary(item Item, status string) error {
 // GetLastCrawled gets the last crawled time of a stream
 func (dbConfig DBConfig) GetLastCrawledTime() (time.Time, error) {
 	var lastCrawledDateTime string
-	err := dbConfig.Db.QueryRow("SELECT MAX(crawled) FROM item").Scan(&lastCrawledDateTime)
+	err := dbConfig.Db.QueryRow("SELECT IF(MAX(crawled) is null, '2025-03-31 11:04:05', MAX(crawled)) FROM item;").Scan(&lastCrawledDateTime)
 	if err != nil {
 		return time.Time{}, err
 	}
